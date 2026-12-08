@@ -1,0 +1,217 @@
+---
+title: "MTH 161 Project Paper"
+author: "Jenna Tuffnell"
+date: "2026-12-08"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.width = 5,
+  fig.height = 3.5,
+  fig.align = "center")
+```
+
+## Abstract
+Sleep is a widely researched topic in the medical field; from analyzing sleep states, patterns, and abnormalities, researchers constantly strive to establish patterns in what impacts sleep quality and longevity. This paper will analyze the how different variables such as occupation, stress levels, exercise levels and sleep disorders relate to reported sleep duration and qualities. Using different statistical tools such as plots, correlation, covariance, and tests for independence, plausible associations between variables will be assessed to determine which variable have the biggest impact on sleep. As shown in the results, the most notable findings were a high negative correlation between stress on both sleep quality and duration, as well as positive correlations between activity levels, age and sleep quality and duration. The Chi-square test of independence also revealed a possible association between occupation and sleep disorder in both presence and type. 
+
+## Introduction
+Sleep is one of the most important functions the human body has. According to the National Institute of Neurological Disorders and Stroke [1], "Sleep affects almost every type of tissue and system in the body—from the brain, heart, and lungs to metabolism, immune function, mood, and disease resistance. Research shows that a chronic lack of sleep, or getting poor quality sleep, increases the risk of health problems like high blood pressure, cardiovascular disease, diabetes, depression, and obesity.". Sleep enables the body to replenish energy, strengthen neural pathways, and recover from illnesses faster, and for these reasons, sleep is heavily studied. 
+
+Many factors can impact how long and how well someone sleeps each night such as age, stress, and sleep disorders; the purpose of this paper is to explore the relationships between different variables to determine how they may impact both quality and length of sleep. The data set being used was found on Kaggle, and is titled the "Sleep_health_and_lifestyle_dataset". The variables that will be considered are age, occupation, stress level, activity level and sleep disorders.
+
+
+```{r, include=FALSE}
+library(dplyr)
+library(tidyverse)
+
+sleep_data_orig <- read.csv("C:\\Users\\jenna\\Downloads\\Sleep_health_and_lifestyle_dataset.csv")
+head(sleep_data_orig)
+
+sleep_data_num <- as.data.frame(select(sleep_data_orig, -Person.ID, -Gender, -Occupation, -BMI.Category, -Blood.Pressure, -Sleep.Disorder, -Daily.Steps, -Heart.Rate))
+head(sleep_data_num)
+
+nrow(sleep_data_orig)
+
+# check for null values
+# colSums(is.na(sleep_data_orig))
+```
+
+\newpage
+## Individual Variables
+### Quantitative Analysis
+First, the mean, median, standard deviation, maximum and minimum of sleep quality and sleep duration were calculated to understand the center and spread of each variable in the data. Bar graphs were also used to see where most of the data lies and identify any patterns in the data. 
+```{r}
+# mean, standard deviation of numerical variables
+means <- data.frame(Means = colMeans(sleep_data_num[c("Sleep.Duration", "Quality.of.Sleep")]))
+means
+medians <- data.frame(Medians = sapply((sleep_data_num[c("Sleep.Duration", "Quality.of.Sleep")]), median)) 
+medians
+sd <- data.frame(SD = sapply(sleep_data_num[c("Sleep.Duration", "Quality.of.Sleep")], sd))
+sd
+
+# sleep duration and quality
+max(sleep_data_num$Sleep.Duration, na.rm=TRUE)
+min(sleep_data_num$Sleep.Duration, na.rm=TRUE)
+max(sleep_data_num$Quality.of.Sleep, na.rm = TRUE)
+min(sleep_data_num$Quality.of.Sleep, na.rm=TRUE)
+
+ggplot(sleep_data_num, aes(x=Quality.of.Sleep)) + geom_bar(fill="darkmagenta") + labs(title = "Recorded Sleep Quality")
+
+ggplot(sleep_data_num, aes(x=Sleep.Duration)) + geom_bar(fill="deeppink3") + labs(title = "Recorded Sleep Durations")
+```
+As shown above, the mean sleep duration across the data set was approximately 7.13 hours, the median was 7.2 hours with a standard deviation of 0.796 hours. The mean sleep quality on a scale of 1-10 was 7.31, with a median of 7.0 and a standard deviation of 1.197. This indicates that the data lacked any notable outliers in terms of sleep duration and quality, given that both means and medians are so close in value. 
+
+Surprisingly, the sleep duration bar graph appears to be multi-modal with the highest peaks at 6, 7.2, and 7.8 hours of sleep. This makes sense considering the mixture of both considered and unconsidered factors that would impact an individual's answer. 
+
+The sleep quality bar graph reveals that the quality of sleep is skewed heavily right with a majority of people reporting a sleep quality between 6-9 out of 10, which is very interesting when considering the above point. This will be considered later in the qualitative analysis section.
+
+```{r}
+# stress level
+ggplot(sleep_data_num, aes(x=Quality.of.Sleep, y=Stress.Level, color=Stress.Level)) + geom_count() + scale_color_gradient(low = "red1", high = "red4") + labs(title = "Quality of Sleep vs. Stress Level")
+
+ggplot(sleep_data_num, aes(x=Sleep.Duration, y=Stress.Level, color=Stress.Level)) + geom_count() +scale_color_gradient(low = "darkgoldenrod1", high = "darkgoldenrod4") + labs(title = "Duration of Sleep vs. Stress Level")
+```
+
+There appears to be a negative, moderately linear trend between stress level and sleep quality, which is expected. The graph essentially confirms the idea that higher stress levels may lead to worse sleep, and vice versa. Regarding sleep duration and stress, the sleep duration for different stress levels tends to vary more than in sleep quality. However, there is still an inversely linear trend between stress level and sleep duration that shows higher stress may result in less sleep. It is worth noting that this result may also be impacted by external factors such as each individual's lifestyle. Regardless, these results suggest an association between stress and sleep duration and quality.  
+
+```{r}
+# age
+ggplot(sleep_data_num, aes(x=Age, y=Sleep.Duration, color=Sleep.Duration)) + geom_count() + scale_color_gradient(low="aquamarine1", high="aquamarine4") + labs(title = "Age vs. Sleep Duration")
+
+ggplot(sleep_data_num, aes(x=Age, y=Quality.of.Sleep, color=Quality.of.Sleep)) + geom_count() + scale_color_gradient(low="slateblue1", high="slateblue4") + labs(title = "Age vs. Sleep Quality")
+```
+When considering age with sleep duration, the graph unsurprisingly showed very little pattern. This can easily be accounted for by considering someone's lifestyle; it is very rare that sleep habits can be determined simply off of someones age alone.  
+
+However, the graph that shows age in relation to sleep quality has a weakly linear positive relationship. According to [2], while sleep quality tends to decrease with age as a result of lighter sleep, many older adults have illnesses treated by medications that can have sedative properties. For example, many older adults struggle with chronic pain, sleep disorders, and other illnesses that are treated with medications that tend to have drowsiness as a side effect. Therefore, it is possible the positive trend in this graph could be explained by the older adults in this sample being those who take sedative medications before bedtime, leading to better sleep quality. 
+
+```{r}
+# activity level
+ggplot(sleep_data_num, aes(x=Physical.Activity.Level, y=Quality.of.Sleep, color=Quality.of.Sleep)) + geom_count() +scale_color_gradient(low="mediumorchid1", high="mediumorchid4") + labs(title = "Physical Activity Level vs. Quality of Sleep")
+
+ggplot(sleep_data_num, aes(x=Physical.Activity.Level, y=Sleep.Duration, color=Sleep.Duration)) + geom_count() + scale_color_gradient(low="violetred1", high="violetred4") + labs(title = "Physical Activity Level vs. Sleep Duration")
+```
+In both graphs, the relationship between activity level, sleep duration and quality appears to be positive and fairly linear. In both graphs, there are quite a few clusters, such as for those who reported an activity level of approximately 30 reporting a quality of 8 and a duration of 8.3 hours. This can be a result of lifestyle, medication and more, which could all aptly explain this behavior. Another notable cluster appears at activity level 90 with sleep duration between 6 and 6.3 hours, which could potentially be explained by an individuals job (such as student athletes). The variation in both graphs is likely due to other lifestyle factors such as medication, career, and stress level as previously mentioned. However, the overall trend can likely be traced back to the fact that those who do more physical activity expend more energy on average than those who are sedentary. Thus, people who exercise a lot tend to be more tired and will therefore sleep longer, and better, than others. Beyond this, there are also studies that support the idea that exercise increases the time spent in deep sleep, the most restorative sleeping stage [3]. So overall, the trend seen in the data supports what is supported by current sleep research. 
+
+### Qualitative Analysis
+```{r}
+## qualitative analysis
+# sleep disorder
+table(sleep_data_orig$Sleep.Disorder)
+ggplot(sleep_data_orig, aes(x=Sleep.Disorder, y=Sleep.Duration, fill=Sleep.Disorder)) + geom_boxplot() + labs(title = "Sleep Disorder vs. Sleep Duration")
+ggplot(sleep_data_orig, aes(x=Sleep.Disorder, y=Quality.of.Sleep, fill=Sleep.Disorder)) + geom_boxplot() + labs(title = "Sleep Disorder vs. Quality of Sleep")
+```
+
+A majority of the samples in the data (219/374) do not report any sleep disorders. The individuals who did not report having a sleep disorder had a median sleep duration of 7.4 hours, with one outlier of 6 hours. A majority of the data for those without sleep disorders was between 7-8.3 hours, with only one visible outlier. For those who report sleep apnea, the median was approximately 6.5 hours and a majority of the data laid between 6.4 and 6.6 hours. There were multiple outliers, with the minimum being under 6 hours and the maximum being approximately 8.3 hours. For those who reported insomnia, there was much more variation in the data with a median of approximately 7.7 hours. There are now visible outliers in the sleep apnea section, unlike the insomnia boxplot. 
+
+When considering reported sleep quality, the boxplots show a very different (but interesting) story. For those who reported no sleep disorders, both the median and 3rd quartile are at a rating of 8/10, with the remaining 25% of the data lying between 7-8. The median and first quartile sleep quality rating for those with sleep apnea was 6, with a third quartile value of 9 and a minimum value of 4. Lastly, for the population with insomnia, there were two distinct outliers: one rating of 4 and one rating of 9. The median and third quartile of this population were both a 7, while the first quartile was a 6. 
+
+Sleep disorders are any medical conditions that disrupt quality, amount or timing of sleep. The two sleep disorders accounted for in this data set are sleep apnea and insomnia, which are defined as follows:
+- Sleep apnea is a condition where breathing during sleep repeatedly stops and starts, disrupting both sleep and oxygen levels. Sleep apnea is often very treatable with breathing devices that ensure the airway remains open all night, which greatly increases the quality of sleep. 
+-Insomnia is defined as a sleep disorder where one struggles to fall asleep, stay asleep, or wakes up to early. It ranges in severity and duration, with some experiencing insomnia only for a few days or weeks, while others deal with insomnia for months at a time. Insomnia often manifests as a result of stress, anxiety, and other physical or mental illnesses and is treated either with therapy or sleep medications for short term relief.
+
+Given this information, the relationship between sleep disorder and quality of sleep was explored deeper.
+
+```{r}
+counts <- table(sleep_data_orig$Sleep.Disorder, sleep_data_orig$Quality.of.Sleep)
+percentages <- prop.table(counts, margin = 1) * 100
+round(percentages, 2)
+```
+
+The table above shows that for those with insomnia, 85.72% rated their sleep quality either a 6 or 7, which makes sense given that insomnia typically only impacts duration. If someone has trouble sleeping at night, they are likely far more tired than the average person, so it makes sense that when they do sleep, they will sleep deeper than most. It is also likely that many of those who reported having insomnia are receiving treatment, which can also increase sleep quality. 
+
+Surprisingly, though, a large majority of those with sleep apnea rated their sleep either a 6 or a 9 exactly. While the 6 was expected, 41.03% of people with sleep apnea reported a 9 for sleep quality. The 42.31% that reported a sleep quality of 6 are likely those who are untreated for sleep apnea, or who are unable to sleep with the breathing devices used to treat it. Those who reported a 9 are likely being treated effectively, which is why they experience a high quality of sleep.
+
+```{r}
+# occupation 
+ggplot(sleep_data_orig, aes(x=Quality.of.Sleep, y=Occupation, fill=Occupation)) + geom_boxplot() + labs(title = "Sleep Quality per Occupation") + theme(legend.position = "none")
+ggplot(sleep_data_orig, aes(x=Sleep.Duration, y=Occupation, fill=Occupation)) + geom_boxplot() + labs(title = "Sleep Duration per Occupation") + theme(legend.position = "none")
+```
+Lastly, the median sleep qualities and durations varied greatly across different occupations. It is important to note that there are varying quantities of occupation recorded in this data set, so the graphs seen above may show unusual trends as a result of small sample size.
+
+The occupations with the greatest variance in reported sleep quality are nurses, scientists and software engineers, while the occupations with greatest variance in sleep duration are nurses, software engineers and doctors. The median sleep quality for nurses is 6, while the median sleep duration is 6.5 hours. For scientists, the median sleep quality is 5, while the median sleep duration was approximately 6 hours a night. Doctors, on the other hand, reported a median sleep quality of 7 alongside a median sleep duration of 7.6 hours a night. 
+
+The variation in nurses is likely due to external factors such as varying work environments, where some are more stressful and some are less. This is likely a similar explanation as to why the doctors and software engineers also have such varied responses for sleep duration and quality. 
+
+Finally, the most notable occupations were engineers and sales representatives with the highest and lowest reported sleep qualities and durations respectively. The median sleep quality for engineers was a 9, with a median sleep duration of 8.3. Meanwhile, the median sleep quality and duration for sales representatives was a 4/10 and 5.8 hours. 
+
+
+## Independence of Variables
+### Quantitative Variables
+```{r}
+# correlation between sleep quality and stress level 
+library(corrplot)
+library(ggplot2)
+library(rstatix)
+
+sleep_df <- as.data.frame(sleep_data_num)
+sleep_corr <- cor(sleep_df)
+corrplot(sleep_corr, method=c("square"), type="upper", title="Correlation between Numerical Variables", tl.cex = 0.6, tl.offset = 1.5, mar = c(0,0,1,0))
+
+cor.mat <- sleep_df %>% cor_mat()
+long.format <- cor.mat %>% cor_gather()
+long.format
+```
+
+As observed in the above correlation plot and table, there are multiple variables that are either positively or negatively correlated. As expected, the correlation between sleep quality and duration was positive and strong. This indicates that better sleep is often observed with longer sleep, as one would expect. A strong negative correlation was also observed between stress level and quality of sleep and stress level and sleep duration, which means that worse sleep often occurs alongside higher stress levels. Overall, the correlations between variables confirms the above observation that stress can greatly impact quality and duration of sleep. 
+
+Since the ranges for activity level, sleep duration and sleep qualities vary greatly, covariance is not a fitting statistic to be applied to this data. This was tested, and resulted in the only prominent covariance being between physical activity and itself. 
+
+### Categorical Variables
+
+```{r}
+# chi sq
+occupation_vs_dis <- table(sleep_data_orig$Sleep.Disorder, sleep_data_orig$Occupation)
+test <- chisq.test(occupation_vs_dis)
+test
+test$expected
+
+fisher.test(occupation_vs_dis, simulate.p.value=TRUE)
+```
+Finally, to test for independence between two potentially related variables, a Chi-square test of independence was conducted. The Chi-square test of independence tests for an association between two categorical variables by either rejecting or failing to reject the null hypothesis. In this case, the null hypothesis is that occupation and sleep disorder are independent, and a p-value of 0.05 or less will allow for rejection, indicating that the difference between recorded and expected counts is too high to be from chance alone. In other words, it indicates that the observed values are not random, and suggests an association between the two variables. 
+
+In this case, the calculated p-value was well below the 0.05 threshold, therefore, the null hypothesis that occupation and sleep disorder are independent is rejected. However, since certain occupations have expected counts below 5 (such as manager and scientist), conducting one additional test will confirm the observed p-value is correct. Fisher's exact test will do exactly this, by calculating a separate p-value from a contingency table that compares the groups to the outcomes, which is more forgiving for smaller sample sizes. As shown above, the p-value calculated using Fisher's exact test is still well below 0.05, and thus the null hypothesis can still be rejected. Therefore, there is reason to believe that both occupation and sleep disorder are not independent. 
+
+## Probability
+
+Finally, we will find the probabilities of the variables that have demonstrated association between sleep quality and duration. This will assess the likelihood of an individual in the data set being part of a certain population (such as sleep disorder), given a certain sleep duration and quality threshold. 
+```{r}
+# sleep duration vs. disorder
+disorders1 <- table(less_than_6_hour_of_sleep = sleep_data_orig$Sleep.Duration < 6, Disorder = sleep_data_orig$Sleep.Disorder)
+prop.table(disorders1, margin = 1)
+
+# sleep quality vs. disorder
+disorders2 <- table(rating_less_than_6 = sleep_data_orig$Quality.of.Sleep < 6, Disorder = sleep_data_orig$Sleep.Disorder)
+prop.table(disorders2, margin = 1)
+```
+The first table denotes the probabilities of individuals who report less than 6 hours of sleep having a specific sleep disorder. For those in the data set that report 6 or more hours of sleep a night, the probability of them having insomnia is 20.65%, sleep apnea is 19.84%, and no sleep disorder 59.51%. This means that if we randomly selected an individual in our data set that sleeps 6 or more hours a night, the probability that they have no sleep disorder is 59.51%. For those who reported getting less than 6 hours of sleep a night in our data set, the likelihood of them having insomnia is 16.67%, and of sleep apnea is 83.33%. The probability of randomly selecting an individual within the data who sleeps less than 6 hours a night that has no sleep disorder is 0%. This means the probability of selecting someone in the data that sleeps less than 6 hours a night that also has a sleep disorder is 100%. 
+
+The second table gives the probabilities of an individual having a sleep disorder given a sleep quality rating of below 6. The table shows that if an individual that rates their quality of sleep 6 or higher is randomly selected from the data, there is a 19.89% chance they will have insomnia, a 60.50% chance of no sleep disorder, and a 19.61% chance of having sleep apnea. Conversely, if we randomly select an individual that rated their sleep quality less than a 6, there is a 41.67% chance that individual has insomnia, a 0% chance they have no sleep disorder, and a 58.33% chance they have sleep apnea. 
+
+Very interestingly, in both tables, we are most likely to select someone with sleep apnea if we randomly choose someone that sleeps less than 6 hours a night and rates their sleep quality lower than 6. 
+
+```{r}
+## stress vs sleep
+stress1 <- table(bad_sleep = sleep_data_orig$Sleep.Duration < 6, stress = sleep_data_orig$Stress.Level >= 7)
+prop.table(stress1, margin = 1)
+
+stress2 <- table(bad_quality = sleep_data_orig$Quality.of.Sleep < 6, stress = sleep_data_orig$Stress.Level >= 7)
+prop.table(stress2, margin = 1)
+```
+The above table compares probabilities considering high stress (levels reported 7 and above) and poor sleep duration and quality. Regarding shorter sleep, there is a 69.02% chance that if we randomly select someone who sleeps more than 6 hours, that they will have a stress level less than 7. Meanwhile, if we randomly select someone from the data that sleeps less than 6 hours a night, there is a 100% chance they have a stress level of 7 or higher.
+
+Similarly, if we randomly select someone that rates their sleep a 6 or higher, there is a 70.17% chance they have a stress level less than 7. If we randomly select someone that rates their sleep 6 or higher, there is a 29.83% chance their stress level is 7 or higher. If we select someone with a sleep rating less than 6, there is a 100% chance that they also have a stress level of 7 or up. 
+
+## Conclusion
+In conclusion, the data analysis shows a strong association between stress levels and sleep; namely, that better and longer sleep is more likely to be observed with lower stress levels. Conversely, better sleep is often seen alongside higher age and higher activity levels, although the former is likely due to potential medications the subjects in this data set may be on. Interesting trends also appeared between different occupations and sleep, where the median sleep quality and duration varied greatly both between and within different occupations. The tests of independence also showed a relationship between sleep disorders and occupations, which with further research, may lead to possible associations between occupation and the presence of sleep disorders. Additionally, the different sleep disorders showed surprising results in both quality and duration, which is likely the result of some subjects potentially being treated for their disorders and some not. It was also observed that in regards to probability, if we randomly select individuals with short and poor sleep, there is a probability of also observing a sleep disorder or a high stress level. For a deeper understanding of the relationship between these variables, additional variables should be considered in the future. Then, it will be possible to determine if any of the results in this paper are due to confounding variables. 
+
+\newpage
+
+## References
+[1] National Institute of Neurological Disorders and Stroke, *Brain Basics: Understanding Sleep*,National Institute of Health,  https://www.ninds.nih.gov/health-information/public-education/brain-basics/brain-basics-understanding-sleep
+
+[2] National Institute on Aging, *Sleep and Older Adults* , National Institute of Health https://www.nia.nih.gov/health/sleep/sleep-and-older-adults
+
+[3] Y.-S. Jee, *Relationship between sleep and exercise in the physical health*, J. Exerc. Rehabil. 20 (2024), no. 5, 145, DOI 10.12965/jer.2448420.210.
+
+[4] Datanovia, *Chi-Square Test of Independence in R: Are Two Variables Associated?*, 
+https://www.datanovia.com/learn/biostatistics/categorical/chi-square-test-of-independence-in-r (accessed December 8, 2026). 
